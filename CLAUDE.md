@@ -7,7 +7,7 @@
 ## 🎯 Projektkontext
 
 **Name:** SOMAS Prompt Generator
-**Version:** 0.15.2
+**Version:** 0.16.1
 **Zweck:** Desktop-App zur Generierung und automatischen Ausführung von SOMAS-Analyse-Prompts für YouTube-Videos und manuelle Transkripte
 **Sprache:** Python 3.11+
 **GUI-Framework:** PyQt6
@@ -976,8 +976,140 @@ Material in Claim-/reason-Texten.
   Verifikation ~7 min. Die Quote-Heilung wurde live nicht gebraucht (S2
   diesmal sauber — GLM-Varianz); ihr Beweis bleibt der Offline-Fixture-Test
 
+### Phase 33: Doppel-Diagnose im Reparatur-Retry + S2-Rollen-Klarstellung ✅ (v0.15.3)
+
+Realtest Bündel-Probe 5 (24.10. abends, GLM 5.3 Flash): S2-Antwort hatte ZWEI
+Defekte gleichzeitig — unescaptes `"` UND 2× die erfundene Rolle
+`source_attribution_placeholder`. Die Quote-Heilung (v0.15.2) machte das JSON
+parsebar und deckte den Enum-Fehler auf (Log nannte ihn), aber die
+Reparatur-Meldung trug **nur die JSON-Diagnose**: Das Modell escapte im Retry
+brav das Anführungszeichen (Beleg: präzise Meldungen wirken) und steigerte den
+Placeholder von 2 auf 5 Vorkommen — die zitierte eigene Antwort wirkte als
+Verstärker. Phase-32-Lehre eine Ebene höher: Die Reparatur-Meldung muss ALLE
+bekannten Probleme tragen. Nebenbei: Der nächtliche Retry-Lauf (25.10., noch
+v0.15.2) lief durch — **erster Live-Einsatz der Quote-Heilung** („angewendet:
+2 Stellen", S2 ohne Retry gerettet); Probe 5: 23 → 40 Einheiten, 28
+recherchiert, Verdikte 19/5/1/3, ~6 min; im Transparenz-Block erstmals „1 als
+nicht ausreichend präzise ausgewiesen" (under_specified-Gate sichtbar).
+
+- [x] Teil A · Doppel-Diagnose: Im Pfad „Heilung parsebar, Schema bricht"
+  (Heilung verworfen) trägt der `KONKRETER FEHLER`-Block jetzt BEIDE Diagnosen —
+  primär den Schema-/Vertragsfehler („Nach automatischer Korrektur der
+  Anführungszeichen bleibt dieser Vertragsbruch: …"), sekundär die JSON-Diagnose
+  („ZUSÄTZLICH …", Zitat + ⟦HIER⟧ + Quote-Hinweis). Erfundene Enum-Werte werden
+  weiterhin NICHT im Code umgeschrieben (Heilung ergänzt nur Escapes); alle
+  anderen Pfade unverändert (Regressionstests)
+- [x] Teil B · Rollen-Klarstellung im Mapper-Prompt, direkt unter der
+  Rollen-Definition: `argument_role` nimmt ausschließlich die 5 Werte an;
+  `claim_type` (z. B. `source_attribution`) ist keine Rolle. Erkenntnis des
+  Programmierers: Das Listenformat `c01 [source_attribution]: …` im Prompt ist
+  der mutmaßliche Verwechslungs-Auslöser (sieht aus wie ein Rollenwert)
+- [x] Reale Fixture `tests/fixtures/s2_glm_quote_plus_invalid_role.json`
+  (Erstversuch + Retry, unverändert); Fall offline nachgestellt. 9 neue Tests,
+  Gesamtsuite 395 grün; PR #71
+- [x] Modell-Befund: 3 von 4 GLM-5.3-Flash-S2-Läufen hatten Quote-Defekte —
+  die Heilung ist für die Flash-Klasse tragend, nicht Komfort
+- [x] Live-Kriterium erfüllt (Probe 8, 27.10.): zwei volle Bündel-Läufe ohne
+  Kombi-Fall-Abbruch; ein Refiner-Reparatur-Retry griff erfolgreich (der
+  Beweis des Doppel-Diagnose-Fixes bleibt der Fixture-Test)
+
+### Phase 34: Quellenbündel-Modus Stufe 1 ✅ (v0.16.0)
+
+Erste **projektübergreifende Spec-Runde** mit dem Nachbarprojekt
+`youtube_video_sammelextraktion_fuer_posts` (deren „Bündelformat v1/v1.1" ↔
+unsere `specs/SOMAS_v0.16.0_SPEC_buendel.md` — die Spec ist die maßgebliche
+Quelle und liegt mit im Repo). Paketierung: v0.16.0 = Stufe 1 (B1–B5);
+B9+B6+B7-light+A6-Datei-Eingang als Folgepaket; Stufe 3 (B10–B14) in eigener
+Spec-Runde, konvergiert mit der internen Tuning-Liste.
+
+- [x] Checkbox „Quellenbündel" im Transkript-Tab (Eingabeart orthogonal zu
+  Presets, KEIN achtes Preset — PO-Entscheidung); bei Aktivierung Feld
+  „Rahmung / Leitfrage" (optional, A5-Muster-Platzhalter, nicht persistiert)
+- [x] `templates/somas_prompt_bundle.txt` als Basis-Template-Tausch in
+  `build_prompt_from_transcript`; Presets/Zeitanker/FAKTENCHECK-Injektion
+  unverändert darüber. Inhalte: Lesehilfe als Instruktion (verweist auf die
+  „Bündelhinweise:"-Zeile der Legende, Form in Bündelformat v1.1/A2a
+  festgelegt — Wortlaut-Hoheit beim Nachbarprojekt, wir referenzieren nur),
+  kein STT-Disclaimer, FAKTENCHECK-Absatzvorgaben-Ausnahme, **B5-Vorrang mit
+  Scope-Schärfung** (keine Attribution an Q1…Qn/Kanäle; Ereignis-Akteure +
+  Ursprungsdokumente bleiben attributions-pflichtig), Rahmung-Block nur bei
+  gefülltem Feld
+- [x] B2 (keine Normalisierung) + B4 als genereller Stale-State-Fix (Reset nur
+  bei neuem Video oder Ersetzen nicht-leeren Transkripts; Erst-Einfügen
+  resettet nicht). CodeRabbit-Fixes: `reset_transcript()` (Wiederherstellen
+  derselben Quelle ist KEIN Quellenwechsel — Suppressions-Flag),
+  `ComparisonConfig`-Roundtrip um `is_bundle`/`framing` ergänzt (verhindert
+  stillen Datenverlust, wenn die Backlog-Persistenz kommt), Test-Isolation
+  der Startpfade
+- [x] **Freeze-First-Methode** (merken für jede Basis-Template-Änderung):
+  v0.15.3-Prompt vor der ersten Änderung in 28 Fällen eingefroren → „ohne
+  Checkbox byte-identisch" bewiesen, nicht behauptet. Echte
+  Musk/Starlink-Fixture im neuen Format (Bündelhinweise-Zeile nach v1.1).
+  54 neue Tests, Gesamtsuite 449 grün; PR #72
+- [x] **PO-Realtest Probe 8 A/B bestanden** (27.10., Academia + Plus, GLM 5.3
+  Flash + GPT-5.1-Codex-Max:online, Budget 32; 8A mit / 8B ohne Rahmung):
+  alle 5 Architekten-Prüfpunkte erfüllt — Lesehilfe/Rahmung lecken nicht, B5
+  wirkt (keine Q-Kürzel-Prüfeinheiten, Akteurs-/D1-Attribution erhalten),
+  B4 ok, D1-Datum heilt die relative Zeitangabe („kurz vor dem 20.10.2026")
+- [x] **Schlüsselbefund fürs B9-Paket — Zeitdrift durch Rahmung:** Die Rahmung
+  verschiebt (3. Replikation) die Kernthese über den Planner; neu sichtbar:
+  Der Planner zerlegt „Musk hat angeordnet" in schärfere Teilfragen und zieht
+  gut belegte FRÜHERE Vorgänge (2022/2023 Cherson/Sewastopol) als Beleg heran
+  → Verdikt „bestätigt" ist sachlich richtig, aber **zeitlich verschoben**
+  (8B ohne Rahmung: „teilweise bestätigt", passender). Risiko der Rahmung,
+  kein Leck. → B9-Paket zusätzlich: Ereignis-Zeitanker (Datum aus D1/Legende)
+  für den Planner + Regel „frühere Vorgänge nur Hintergrund, kein Beleg";
+  optional Verifier-Vermerk „Belege deutlich älter als das Ereignis"
+- [x] **B2-Freispruch (Korrektur des Nachbarprojekts):** Die „Normalisierung"
+  aus Probe 7 war das Kopieren aus gerenderter Markdown-Vorschau, nicht die
+  App (unter v0.15.3 kamen beide Formen vor). Unser B2 bleibt als defensives
+  Verhalten korrekt; Nachbarprojekt liefert Bündel künftig als .txt
+- [ ] Offen: .txt-Gegenprobe des Nachbarprojekts („1. DAS EREIGNIS" steht im
+  Prompt) als B2-Schlussstein
+- [ ] Notiert, niedrige Priorität: GLM-Flash-Sprachartefakte („nécessaire" in
+  der Kernthese wandert in den Planner-Kontext) — Modellwahl-Thema, keine
+  Code-Sprachkontrolle (false-positive-anfällig)
+
+### Phase 35: OpenRouter-Fehlerbody sichtbar + Flächen-Trennung ✅ (v0.16.1)
+
+Wiederkehrender S5-Fehler „Unerwartete API-Antwort: 'choices'" bei
+`gpt-5.1-codex-max:online` (Proben 7a3/7b3, 8B, 3× am 27.10.): Upstream-Hänger
+der `:online`-Websuche bis ~29 min (685–1745s), dann **HTTP 200 mit Body ohne
+`choices`** — der Client fing den KeyError und warf den Body weg (Meldung
+nannte nur `'choices'`, Debug-Log schrieb synthetische 500). Gleiche Lektion
+wie Phase 23 B / Phase 32: Diagnose-Info lag an der Naht und wurde verworfen.
+
+- [x] `openrouter_client`: 200er ohne verwertbares `choices` → aussagekräftige
+  Meldung — mit `error`-Objekt „OpenRouter-Fehlerantwort statt Completion:
+  {code}: {message}" (auch Text-only-`error`), sonst generisch + Top-Level-
+  Felder; dazu Rohbody-Auszug (max. 500 Zeichen, als „Rohbody-Auszug (Daten)"
+  gekennzeichnet) in Logger UND `error_message` (→ response.json ohne
+  Logger-Umbau). `http_status=200` statt synthetischer 500
+- [x] **Flächen-Trennung** (Architekten-Entscheidung): Log + response.json =
+  Diagnose-Flächen (volle 500 Zeichen); der BERICHT ist Publikations-Fläche —
+  `shorten_failed_reason` (`aggregate.py`, Grenze `FAILED_REASON_MAX_CHARS`
+  in `verdict.py`, Kürzung sitzt in `build_verdict_rows`) deckelt die
+  „Prüfung fehlgeschlagen"-Begründung auf 160 Zeichen mit „…". Bewusste
+  Lücke: langes Präfix frisst bei 160 viel Upstream-Text — Vollgrund im Log
+- [x] Non-200-Pfad loggt ebenfalls echten `response.status_code` (402 steht
+  als 402 im Log — Linie „echter Status überall", Phase 17); Timeout-/
+  Verbindungsfehler ohne HTTP-Status behalten den Ersatzwert
+- [x] Hase-Finding: `_one_line`-Helfer — Umbrüche/Tabs in Upstream-`code`/
+  `message`/Feldliste werden zusammengezogen, Kürzung auf 300 Zeichen
+  (einzeilige Log-Meldungen). 19 neue Tests gesamt, Suite 468 grün; PR #73
+- [x] Kein Realtest erzwingbar (sporadischer Upstream-Fehler) — der nächste
+  echte `'choices'`-Fall zeigt erstmals den Upstream-Grund im Log
+
 ### Backlog
 
+- [ ] S5-Gesamtdauer-Deckel: `requests`-Timeout deckelt nur Byte-Pausen, nicht
+  die Gesamtdauer — `:online`-Hänger hielten S5-Calls bis zu ~29 min fest
+  (27.10., 3×, je ~685–1745s). Nach z. B. 5 min wäre ein ehrliches „Prüfung
+  fehlgeschlagen" billiger (PO-Tradeoff)
+- [ ] Schema-Validierung sammelt ALLE Enum-Verstöße mit `claim_id` statt nur
+  das erste Vorkommen zu melden (Befund Programmierer in #71, bewusst nicht im
+  PR-Scope; gleiche Lektion wie Phase-32-Zusatzbefund 2 — bei 5 Placeholdern
+  erfährt das Modell derzeit von einem)
 - [ ] Intake-Core: Wire-Form um `upload_date` erweitern + Submodul-Re-Pin
   (bis dahin liefert der Core-Pfad `published=None`; direkter Pfad unbetroffen
   — s. Phase 30)
@@ -1010,6 +1142,12 @@ ABGESCHLOSSEN, Abschnitte 3/4 auflösen, Wiedereinstiegspunkt → „Übergabe a
 erreicht ist. Angestrebt: ein aktiver Hauptstrang (übergibt bei Bedarf an einen
 Nachfolge-Chat) plus wenige aktive Nebenstränge.
 
+**Team-Kommunikation (`notizen/kommunikation/`):** Abschlussmeldungen des
+Programmierers als Datei (Muster `JJJJ-MM-TT_kurt-an-team_<thema>.md`) statt
+Terminal-Kopie — die Claude-Code-TUI verliert beim Kopieren aus dem Scrollback
+~30-Zeichen-Blöcke (Redraw-Artefakt; 28.10. per Screenshot belegt, RDP war
+unschuldig). Kurze Zwischenrufe per Kopie bleiben okay.
+
 ---
 
 ## 🤝 Entwicklungs-Setup (3er-Team)
@@ -1028,4 +1166,4 @@ Bei Unklarheiten: Frag nach! Lieber einmal zu viel als eine falsche Annahme tref
 
 ---
 
-Letzte Aktualisierung: 2026-10-24 (v0.15.2)
+Letzte Aktualisierung: 2026-10-28 (v0.16.1)
