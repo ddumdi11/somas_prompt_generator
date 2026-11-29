@@ -3,8 +3,30 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="SOMAS Prompt Generator v0.11.0 – Strukturierte YouTube-Analysen mit KI-Power. Robuster Faktencheck (Reasoning-Schutz, Vollständigkeits-Check), Verifikation mit Verdikt + Quelle, Modellvergleich, 4 API-Provider, Batch-Modus, 200+ Modelle.">
+    <meta name="description" content="SOMAS Prompt Generator v0.16.1 – Strukturierte YouTube-Analysen mit KI-Power. Faktencheck Plus mit gewichteter Recherche, Quellenbündel, KI-Kennzeichnung, WordPress-Veröffentlichung, Modellvergleich, 4 API-Provider, 200+ Modelle.">
     <title>SOMAS Prompt Generator – KI-gestützte Video-Analysen</title>
+    <link rel="canonical" href="https://ddumdi11.github.io/somas_prompt_generator/">
+
+    <!-- Open Graph (LinkedIn „Im Fokus", Facebook u. a.) — Bild neu erzeugen: assets/make_og_image.py -->
+    <meta property="og:type" content="website">
+    <meta property="og:locale" content="de_DE">
+    <meta property="og:site_name" content="SOMAS Prompt Generator">
+    <meta property="og:title" content="SOMAS Prompt Generator – Vom YouTube-Video zur geprüften Analyse">
+    <meta property="og:description" content="Open-Source-Desktop-App: strukturierte Video-Analysen mit Faktencheck Plus, Quellenbündeln und KI-Kennzeichnung. 200+ Modelle, 4 API-Provider.">
+    <meta property="og:url" content="https://ddumdi11.github.io/somas_prompt_generator/">
+    <meta property="og:image" content="https://ddumdi11.github.io/somas_prompt_generator/assets/og-image.png">
+    <meta property="og:image:secure_url" content="https://ddumdi11.github.io/somas_prompt_generator/assets/og-image.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="SOMAS Prompt Generator: Vom YouTube-Video zur geprüften Analyse">
+
+    <!-- Twitter/X Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="SOMAS Prompt Generator – Vom YouTube-Video zur geprüften Analyse">
+    <meta name="twitter:description" content="Strukturierte Video-Analysen mit Faktencheck Plus, Quellenbündeln und KI-Kennzeichnung. 200+ Modelle, 4 API-Provider.">
+    <meta name="twitter:image" content="https://ddumdi11.github.io/somas_prompt_generator/assets/og-image.png">
+
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -13,7 +35,7 @@
         <div class="container">
             <h1>🎯 SOMAS Prompt Generator</h1>
             <p class="tagline">Strukturierte YouTube-Analysen mit KI-Power.<br>200+ Modelle · Ein Klick · LinkedIn-ready.</p>
-            <p class="version-badge">✨ v0.11.0: Reasoning-Schutz &amp; Vollständigkeits-Check · Faktencheck-Verifikation · Modellvergleich · 4 API-Provider · 200+ Modelle</p>
+            <p class="version-badge">✨ v0.16.1: Faktencheck Plus · Quellenbündel · KI-Kennzeichnung · WordPress · 4 API-Provider · 200+ Modelle</p>
             <div class="cta-buttons">
                 <a href="https://github.com/ddumdi11/somas_prompt_generator" class="btn btn-primary">GitHub Repo</a>
                 <a href="https://github.com/ddumdi11/somas_prompt_generator/releases" class="btn btn-secondary">Download</a>
@@ -29,10 +51,78 @@
         </div>
     </section>
 
-    <!-- NEU in v0.11.0 -->
+    <!-- NEU in v0.13 – v0.16 -->
     <section class="whats-new">
         <div class="container">
-            <h2>🆕 Neu in v0.11.0 – Verlässliche Analysen</h2>
+            <h2>🆕 Neu in v0.13 – v0.16 – Prüfen statt nur zusammenfassen</h2>
+            <p class="section-intro">Der Faktencheck recherchiert jetzt gezielt die Behauptungen, die das Argument tragen – auch über mehrere Quellen hinweg, transparent und mit ehrlichen Lücken.</p>
+            <div class="new-features-grid">
+                <div class="new-feature-card new-feature-card-highlight">
+                    <span class="new-feature-icon">🔬</span>
+                    <h3>Faktencheck Plus</h3>
+                    <p>Fünf Stufen statt eines Durchgangs: Behauptungen werden zerlegt, nach argumentativem Gewicht sortiert und einzeln recherchiert – mit Recherchefragen und Gegenhypothesen. Ein Transparenz-Block zeigt, was geprüft wurde und was nicht.</p>
+                    <span class="new-feature-detail">Gewichtete Auswahl · Budget statt Kappung</span>
+                </div>
+                <div class="new-feature-card new-feature-card-highlight">
+                    <span class="new-feature-icon">🗂️</span>
+                    <h3>Quellenbündel</h3>
+                    <p>Mehrere Beiträge zum selben Ereignis gemeinsam analysieren: Gegenstand ist das Ereignis, nicht die einzelne Quelle. Optional mit eigener Rahmung oder Leitfrage – die steuert die Analyse, wird aber nie selbst zur Behauptung.</p>
+                    <span class="new-feature-detail">Checkbox im Transkript-Tab · seit v0.16</span>
+                </div>
+                <div class="new-feature-card">
+                    <span class="new-feature-icon">🏷️</span>
+                    <h3>KI-Kennzeichnung</h3>
+                    <p>Jeder Export trägt eine knappe Kennzeichnung nach Art. 50 AI Act – mit EU-Icon in Markdown und WordPress, als Textzeile auf LinkedIn. Freiwillig, aber fair gegenüber Lesenden. WordPress-Beiträge starten sicherheitshalber als „Privat".</p>
+                    <span class="new-feature-detail">Analyse KI-generiert · Kuration Mensch</span>
+                </div>
+                <div class="new-feature-card">
+                    <span class="new-feature-icon">⚙️</span>
+                    <h3>Robust bei langen Videos</h3>
+                    <p>Viele Behauptungen werden in Teilen verarbeitet, defektes JSON wird automatisch geheilt, das Veröffentlichungsdatum dient als Zeitanker. Scheitert ein Schritt, nennt SOMAS den echten Grund – statt ein halbes Ergebnis zu zeigen.</p>
+                    <span class="new-feature-detail">Chunking · Selbstheilung · ehrliche Fehler</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- v0.12.0 -->
+    <section class="whats-new whats-new-v07">
+        <div class="container">
+            <h2>📤 v0.12.0 – WordPress-Veröffentlichung</h2>
+            <p class="section-intro">Von der Analyse direkt in deinen Blog – als Entwurf oder veröffentlicht, mit Beitragsbild, Kategorien und Tags.</p>
+            <div class="new-features-grid">
+                <div class="new-feature-card new-feature-card-highlight">
+                    <span class="new-feature-icon">📤</span>
+                    <h3>Direkt an WordPress senden</h3>
+                    <p>Die fertige SOMAS-Analyse landet mit einem Klick als Beitrag in deinem WordPress-Blog – über die offizielle REST-API mit sicherem Anwendungspasswort. Kein Copy-Paste mehr.</p>
+                    <span class="new-feature-detail">REST-API · Application Password</span>
+                </div>
+                <div class="new-feature-card new-feature-card-highlight">
+                    <span class="new-feature-icon">🖼️</span>
+                    <h3>YouTube-Thumbnail als Beitragsbild</h3>
+                    <p>Das Vorschaubild des Videos wird automatisch in deine Mediathek geladen und als echtes Beitragsbild gesetzt – sichtbar in Blog-Liste und Social-Preview. Mit Fallback, falls kein maxres verfügbar ist.</p>
+                    <span class="new-feature-detail">Featured image · eigene Kopie</span>
+                </div>
+                <div class="new-feature-card">
+                    <span class="new-feature-icon">📝</span>
+                    <h3>Entwurf oder veröffentlicht</h3>
+                    <p>Du wählst den Status (Entwurf, privat, ausstehend, veröffentlicht) und setzt Intro/Outro, Kategorie und Tags direkt im Sende-Dialog – inklusive HTML-Vorschau vor dem Absenden.</p>
+                    <span class="new-feature-detail">Status · Intro/Outro · Tags</span>
+                </div>
+                <div class="new-feature-card">
+                    <span class="new-feature-icon">🛡️</span>
+                    <h3>Sicher gebaut</h3>
+                    <p>Das Anwendungspasswort liegt im System-Keyring, der Bild-Upload ist SSRF-geschützt, und ein Fehler beim Beitragsbild wirft den Beitrag nicht um – der Text kommt trotzdem an.</p>
+                    <span class="new-feature-detail">Keyring · SSRF-Schutz · nicht-fatal</span>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- v0.11.0 -->
+    <section class="whats-new whats-new-v07">
+        <div class="container">
+            <h2>🛡️ v0.11.0 – Verlässliche Analysen</h2>
             <p class="section-intro">Robuster Faktencheck: kein Denk-Kauderwelsch im Ergebnis, keine abgeschnittenen Analysen – und ein ehrlicher Hinweis, wenn ein Modell mal patzt.</p>
             <div class="new-features-grid">
                 <div class="new-feature-card new-feature-card-highlight">
@@ -355,7 +445,7 @@
                     <h3>Anthropic</h3>
                     <p>Claude direkt, ohne Umweg</p>
                     <ul class="provider-features">
-                        <li>Opus 4.6, Sonnet 4.6, Haiku 4.5</li>
+                        <li>Fable 5, Opus 4.8, Sonnet 5 u. a.</li>
                         <li>Native Messages API</li>
                         <li>console.anthropic.com</li>
                     </ul>
