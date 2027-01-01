@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
     QFrame, QApplication, QComboBox, QCheckBox, QTabWidget,
     QScrollArea, QMenu, QInputDialog, QSpinBox,
 )
-from PyQt6.QtCore import Qt, pyqtSlot, QEvent, QPoint
+from PyQt6.QtCore import Qt, pyqtSlot, QEvent, QPoint, QThreadPool
 from PyQt6.QtGui import QFont
 
 from src.config.defaults import VideoInfo, SomasConfig, TimeRange
@@ -33,6 +33,7 @@ from src.gui.rating_widget import RatingWidget
 from src.gui.channel_dialog import ChannelRatingDialog
 from src.core.perplexity_client import PerplexityClient
 from src.core.openrouter_client import OpenRouterClient
+from src.core.provider_query import ProviderQuery
 from src.gui.collapsible_section import CollapsibleSection
 from src.gui.model_selector import FilterableModelSelector, ModelData, extract_provider
 from src.gui.transcript_widget import TranscriptInputWidget
@@ -175,6 +176,7 @@ class MainWindow(QMainWindow):
         self._api_providers = load_providers()
         self._last_api_response: APIResponse | None = None
         self._openrouter_raw_models: list[dict] = []
+        self._models_loading = False
 
         # Modellvergleich-State (v0.9.0)
         self._comparison_worker: ComparisonWorker | None = None
@@ -1718,44 +1720,70 @@ class MainWindow(QMainWindow):
         return result
 
     def _load_dynamic_models(self, provider_id: str) -> None:
-        """Lädt Modell-Liste dynamisch von der API (z.B. OpenRouter /models).
+        """OpenRouter-Katalog pro Sitzung einmal laden, bei Fehler erneut versuchen."""
+        if self._models_loading:
+            return
+        if not self._openrouter_raw_models or (
+            self._openrouter_raw_models is OpenRouterClient.FALLBACK_MODELS
+        ):
+            key = get_api_key(provider_id)
+            if key:
+                self._models_loading = True
+                self.model_selector.set_models([])
+                self.model_selector.search_field.setReadOnly(True)
+                self.model_selector.search_field.setText("Modelle werden geladen…")
+                task = ProviderQuery(
+                    provider_id, lambda: OpenRouterClient(key).get_available_models()
+                )
+                task.result.finished.connect(self._models_loaded)
+                QThreadPool.globalInstance().start(task)
+                return
+        self._show_models(provider_id)
 
-        Aktualisiert die models-Liste im Provider, sodass das Dropdown
-        immer die aktuelle Modell-Liste anzeigt. Speichert Roh-Daten
-        für den FilterableModelSelector (Preise, Context-Length).
-        """
+    @pyqtSlot(str, object)
+    def _models_loaded(self, provider_id: str, models: list[dict] | None) -> None:
+        """Verspätete Antworten dürfen keinen anderen Provider umstellen."""
         from src.config.api_config import ProviderModel
 
-        api_key = get_api_key(provider_id)
-        if not api_key:
-            return
+        self._models_loading = False
+        self.model_selector.search_field.setReadOnly(False)
+        if models and all(
+            isinstance(m, dict) and isinstance(m.get("id"), str) and m["id"]
+            and isinstance(m.get("name"), str) for m in models
+        ):
+            self._openrouter_raw_models = models
+            self._api_providers[provider_id].models = [
+                ProviderModel(id=m["id"], name=m["name"], description=m.get("description", ""))
+                for m in models
+            ]
+        if self.provider_combo.currentData() == provider_id:
+            self._show_models(provider_id)
 
-        if provider_id == "openrouter":
-            client = OpenRouterClient(api_key)
-        else:
-            return
+    def _show_models(self, provider_id: str) -> None:
+        """Katalog oder statische Liste mit gespeicherter Auswahl anzeigen."""
+        provider = self._api_providers[provider_id]
+        # Roh-Daten zu ModelData konvertieren und an Widget übergeben
+        model_data_list = self._convert_to_model_data(
+            self._openrouter_raw_models or [
+                {
+                    "id": m.id, "name": m.name,
+                    "context_length": 0,
+                    "pricing_prompt": "0", "pricing_completion": "0",
+                }
+                for m in provider.models
+            ]
+        )
+        self.model_selector.set_models(model_data_list)
 
-        try:
-            models_data = client.get_available_models()
-            if models_data:
-                self._openrouter_raw_models = models_data
-                provider = self._api_providers[provider_id]
-                provider.models = [
-                    ProviderModel(
-                        id=m["id"],
-                        name=m["name"],
-                        description=m.get("description", ""),
-                    )
-                    for m in models_data
-                ]
-                logger.info(
-                    f"Dynamische Modell-Liste für {provider_id}: "
-                    f"{len(provider.models)} Modelle"
-                )
-        except Exception as e:
-            logger.warning(
-                f"Dynamische Modelle für {provider_id} nicht geladen: {e}"
-            )
+        # Letztes Modell wiederherstellen oder Default
+        last_model = get_last_model(provider_id)
+        if last_model:
+            self.model_selector.set_selected_model_id(last_model)
+        elif provider.default_model:
+            self.model_selector.set_selected_model_id(provider.default_model)
+        # Fallback: falls gespeichertes Modell nicht mehr verfügbar
+        if not self.model_selector.get_selected_model_id() and model_data_list:
+            self.model_selector.set_selected_model_id(model_data_list[0].id)
 
     def _set_api_controls_enabled(self, enabled: bool) -> None:
         """Aktiviert/deaktiviert die API-Controls (Provider, Modell, Settings)."""
@@ -1795,39 +1823,16 @@ class MainWindow(QMainWindow):
 
         provider = self._api_providers[provider_id]
 
-        # Dynamische Modell-Liste laden (z.B. OpenRouter /models)
-        if provider.supports_dynamic_models and has_api_key(provider_id):
-            self._load_dynamic_models(provider_id)
-            provider = self._api_providers[provider_id]
-
         if provider_id == "openrouter":
             # OpenRouter: FilterableModelSelector anzeigen
             self.model_combo.setVisible(False)
             self.model_label.setVisible(False)
             self.model_selector.setVisible(True)
 
-            # Roh-Daten zu ModelData konvertieren und an Widget übergeben
-            model_data_list = self._convert_to_model_data(
-                self._openrouter_raw_models or [
-                    {
-                        "id": m.id, "name": m.name,
-                        "context_length": 0,
-                        "pricing_prompt": "0", "pricing_completion": "0",
-                    }
-                    for m in provider.models
-                ]
-            )
-            self.model_selector.set_models(model_data_list)
-
-            # Letztes Modell wiederherstellen oder Default
-            last_model = get_last_model(provider_id)
-            if last_model:
-                self.model_selector.set_selected_model_id(last_model)
-            elif provider.default_model:
-                self.model_selector.set_selected_model_id(provider.default_model)
-            # Fallback: falls gespeichertes Modell nicht mehr verfügbar
-            if not self.model_selector.get_selected_model_id() and model_data_list:
-                self.model_selector.set_selected_model_id(model_data_list[0].id)
+            if provider.supports_dynamic_models:
+                self._load_dynamic_models(provider_id)
+            else:
+                self._show_models(provider_id)
         else:
             # Andere Provider: Standard-QComboBox
             self.model_combo.setVisible(True)

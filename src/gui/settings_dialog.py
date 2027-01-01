@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import (
     QPushButton, QGroupBox, QFormLayout, QMessageBox, QComboBox, QWidget,
     QCheckBox, QFileDialog, QScrollArea, QFrame, QApplication,
 )
-from PyQt6.QtCore import pyqtSlot
+from PyQt6.QtCore import pyqtSlot, QThreadPool
 from PyQt6.QtGui import QFont
 
 from src.config.api_config import (
@@ -22,6 +22,7 @@ from src.config.api_config import (
 )
 from src.core.perplexity_client import PerplexityClient
 from src.core.openrouter_client import OpenRouterClient
+from src.core.provider_query import ProviderQuery
 from src.core.debug_logger import DebugLogger
 from src.core.rating_store import RatingStore
 from src.core.wordpress_client import (
@@ -54,6 +55,8 @@ class SettingsDialog(QDialog):
         self.setWindowTitle("API-Einstellungen")
         self.setMinimumWidth(550)
         self._providers = load_providers()
+        self._unchanged_tests: set[str] = set()
+        self._test_buttons: dict[str, QPushButton] = {}
         self._key_inputs: dict[str, QLineEdit] = {}
         self._visibility_buttons: dict[str, QPushButton] = {}
         self._status_labels: dict[str, QLabel] = {}
@@ -155,6 +158,7 @@ class SettingsDialog(QDialog):
 
         # Test-Button
         btn_test = QPushButton("Test")
+        self._test_buttons[provider_id] = btn_test
         btn_test.setMaximumWidth(60)
         btn_test.clicked.connect(lambda: self._on_test_key(provider_id))
         key_layout.addWidget(btn_test)
@@ -172,6 +176,8 @@ class SettingsDialog(QDialog):
         status_label = QLabel("")
         status_label.setStyleSheet("color: gray; font-style: italic;")
         self._status_labels[provider_id] = status_label
+        key_input.textChanged.connect(status_label.clear)
+        key_input.textChanged.connect(lambda: self._unchanged_tests.discard(provider_id))
         group_layout.addRow("Status:", status_label)
 
         return group
@@ -625,31 +631,45 @@ class SettingsDialog(QDialog):
             QMessageBox.warning(self, "Test", "Bitte zuerst einen API-Key eingeben.")
             return
 
+        button = self._test_buttons[provider_id]
+        if not button.isEnabled():
+            return
         status_label = self._status_labels[provider_id]
-        status_label.setText("Teste...")
-        status_label.setStyleSheet("color: #2196F3; font-style: italic;")
-        # Force UI update
-        status_label.repaint()
-
         if provider_id == "perplexity":
-            client = PerplexityClient(api_key=key)
-            success = client.validate_key()
+            client = PerplexityClient
         elif provider_id == "openrouter":
-            client = OpenRouterClient(api_key=key)
-            success = client.validate_key()
+            client = OpenRouterClient
         elif provider_id == "anthropic":
             from src.core.anthropic_client import AnthropicClient
-            client = AnthropicClient(api_key=key)
-            success = client.validate_key()
+            client = AnthropicClient
         elif provider_id == "openai":
             from src.core.openai_client import OpenAIClient
-            client = OpenAIClient(api_key=key)
-            success = client.validate_key()
+            client = OpenAIClient
         else:
             status_label.setText("Test nicht verfügbar für diesen Provider")
             status_label.setStyleSheet("color: #FFC107; font-style: italic;")
             return
 
+        self._unchanged_tests.add(provider_id)
+        button.setEnabled(False)
+        status_label.setText("Teste...")
+        status_label.setStyleSheet("color: #2196F3; font-style: italic;")
+        task = ProviderQuery(provider_id, lambda: client(api_key=key).validate_key())
+        task.result.finished.connect(self._key_tested)
+        QThreadPool.globalInstance().start(task)
+
+    @pyqtSlot(str, object)
+    def _key_tested(self, provider_id: str, success: bool | None) -> None:
+        """Geänderte oder gelöschte Schlüssel behalten ihren eigenen Status."""
+        self._test_buttons[provider_id].setEnabled(True)
+        status_label = self._status_labels[provider_id]
+        if provider_id not in self._unchanged_tests:
+            return
+        self._unchanged_tests.remove(provider_id)
+        if success is None:
+            status_label.setText("Verbindungstest fehlgeschlagen")
+            status_label.setStyleSheet("color: #F44336; font-weight: bold;")
+            return
         if success:
             status_label.setText("Verbindung erfolgreich!")
             status_label.setStyleSheet("color: #4CAF50; font-weight: bold;")
